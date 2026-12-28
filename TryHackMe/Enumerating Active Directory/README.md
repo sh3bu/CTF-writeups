@@ -57,5 +57,23 @@ This request goes out over SMB using bob's credentials. If bob:Password123! is c
 
 - **Any AD account, no matter how low-privileged, can read the contents of the SYSVOL directory & it exists on all Domain Controllers**
 - It is a shared folder for storing & delivering  Group Policy Objects (GPOs) to all computers in the domain.
-- 
 
+<img width="1443" height="486" alt="image" src="https://github.com/user-attachments/assets/7f74abd0-dd1a-40f2-afc2-8c527cb34f5e" />
+
+
+| Aspect              | `\\za.tryhackme.com\SYSVOL` (Hostname) | `\\<DC IP>\SYSVOL` (IP Address)       |
+|---------------------|------------------------------------------|----------------------------------------|
+| Auth attempted first | Kerberos                                 | NTLM (forced)                          |
+| Why                 | Kerberos tickets have hostnames embedded | No hostname available → Kerberos fails → falls back to NTLM |
+| Requires DNS        | Yes                                       | No                                      |
+| Stealth use case    | Normal/default behavior                  | Useful to evade detection of Kerberos-specific attacks (e.g. Overpass-the-Hash, Pass-the-Ticket) |
+| Red team relevance  | Standard operations                      | Can intentionally force NTLM to avoid triggering Kerberos-abuse alerts |
+
+
+> 1. What native Windows binary allows us to inject credentials legitimately into memory? - `runas.exe`
+>
+> 2. What parameter option of the runas binary will ensure that the injected credentials are used for all network connections? - `/netonly`
+>
+> 3. What network folder on a domain controller is accessible by any authenticated AD account and stores GPO information? - `SYSVOL`
+> 
+> 4. When performing dir \\za.tryhackme.com\SYSVOL, what type of authentication is performed by default? - `Kerberos authentication`
