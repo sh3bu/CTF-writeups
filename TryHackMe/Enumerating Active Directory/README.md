@@ -15,7 +15,7 @@ After we have our first set of valid Active Directory (AD) credentials, we will 
 - The AD snap-ins of the Microsoft Management Console.
 - The net commands of Command Prompt.
 - The AD-RSAT cmdlets of PowerShell.
-- Bloodhound.
+- Bloodhound
 
 ### Scope :
 
