@@ -160,13 +160,13 @@ Upon clicking on each user, we can see full details of that user as in what grou
 
 > 1. Apart from the Domain Users group, what other group is the aaron.harris account a member of? - `Internet Access`
 > <img width="705" height="466" alt="image" src="https://github.com/user-attachments/assets/6f20d1c5-55cf-4388-b3a3-abd7f9096ad6" />
->
+
 > 2. Is the Guest account active? (Yay,Nay) - `Nay`
 > <img width="743" height="463" alt="image" src="https://github.com/user-attachments/assets/67c301c3-274b-4222-9e6a-78d3f6c21268" />
->
+
 > 3. How many accounts are a member of the Tier 1 Admins group? - `7`
 > <img width="664" height="226" alt="image" src="https://github.com/user-attachments/assets/62f1851b-7711-44c0-8696-4f57be6bc3d8" />
->
+
 > 4. What is the account lockout duration of the current password policy in minutes? - `30`
 > <img width="683" height="224" alt="image" src="https://github.com/user-attachments/assets/d2ea887c-12fc-4ac1-823d-a4992aacb5ef" />
 
@@ -259,15 +259,78 @@ In below command we can see that we have just chaned the password of user `tony.
 
 > 1. What is the value of the Title attribute of Beth Nolan (beth.nolan)? - `Senior`
 <img width="902" height="84" alt="image" src="https://github.com/user-attachments/assets/c2add259-4083-4f67-aa03-efc7fb9f9bc1" />
->
+
 > 2. What is the value of the DistinguishedName attribute of Annette Manning (annette.manning)? - `CN=annette.manning,OU=Marketing,OU=People,DC=za,DC=tryhackme,DC=com`
 <img width="960" height="96" alt="image" src="https://github.com/user-attachments/assets/3a1bded8-5c6a-4312-b62e-5a57e29db260" />
->
+
 > 3. When was the Tier 2 Admins group created? - `2/24/2022 10:04:41 PM`
 <img width="594" height="68" alt="image" src="https://github.com/user-attachments/assets/845e4643-c8b7-48dd-81a4-a48b398b49e3" />
->
+
 > 4. What is the value of the SID attribute of the Enterprise Admins group? - `S-1-5-21-3330634377-1326264276-632209373-519`
 <img width="732" height="92" alt="image" src="https://github.com/user-attachments/assets/5c01e7e4-347f-44f5-9849-cd62474d59c8" />
->
+
 > 5. Which container is used to store deleted AD objects? - `CN=Deleted Objects,DC=za,DC=tryhackme,DC=com`
 <img width="1212" height="479" alt="image" src="https://github.com/user-attachments/assets/7f45c3c6-e882-458a-a618-48a7575d923f" />
+
+## Enumerating through Bloodhound + Sharphound
+
+- **SharpHound:** the **collector**. Enumerates AD data.
+- **BloodHound:** the **GUI**. Displays that data as attack path graphs.
+
+There are three different Sharphound collectors:
+
+1. **Sharphound.ps1** - PowerShell script for running Sharphound. However, the latest release of Sharphound has stopped releasing the Powershell script version. This version is good to use with RATs since the script can be loaded directly into memory, evading on-disk AV scans.
+2. **Sharphound.exe** - A Windows executable version for running Sharphound.
+3. **AzureHound.ps1** - PowerShell script for running Sharphound for Azure (Microsoft Cloud Computing Services) instances. Bloodhound can ingest data enumerated from Azure to find attack paths related to the configuration of Azure Identity and Access Management.
+
+
+### Avoiding AV Detection with SharpHound -
+
+- Collector scripts (SharpHound) are often **flagged as malware** by AV, which alerts the blue team.
+- A **non-domain-joined** attacker machine helps here.
+- Use **`runas`** to run SharpHound with AD credentials, pointed at a Domain Controller, without joining the domain
+
+### Using Sharphound -
+
+```powershell
+Sharphound.exe --CollectionMethods <Methods> --Domain za.tryhackme.com --ExcludeDCs
+```
+Parameters explained:
+
+- **CollectionMethods** - Determines what kind of data Sharphound would collect. The most common options are Default or All. Also, since Sharphound caches information, once the first run has been completed, you can  use the `Session` collection method to retrieve new user sessions to speed up the process.
+- **Domain** - Here, we specify the domain we want to enumerate. In some instances, you may want to enumerate a parent or other domain that has trust with your existing domain. You can tell Sharphound which domain should be enumerated by altering this parameter.
+- **ExcludeDCs** -This will instruct Sharphound not to touch domain controllers, which reduces the likelihood that the Sharphound run will raise an alert.
+
+<img width="1405" height="239" alt="image" src="https://github.com/user-attachments/assets/319f8867-7aba-45c4-b31d-b9839568c6a6" />
+
+<img width="612" height="103" alt="image" src="https://github.com/user-attachments/assets/c046b91c-6954-4576-b31b-c0d223b1f41c" />
+
+
+### Using Bloodhound -
+
+<img width="812" height="551" alt="image" src="https://github.com/user-attachments/assets/51dfef27-ded6-42c5-9e05-fd7ccc2d9a3a" />
+
+
+<img width="717" height="320" alt="image" src="https://github.com/user-attachments/assets/bb9544a3-1a36-480b-8728-3ff4471cd5ff" />
+
+<img width="1028" height="210" alt="image" src="https://github.com/user-attachments/assets/c3e4a806-96f9-4fc9-ac8c-c350e75ad5b3" />
+
+<img width="1614" height="1079" alt="image" src="https://github.com/user-attachments/assets/346d0a84-2c58-42af-987c-39a2df4b98c0" />
+
+### Attack paths -
+
+<img width="2276" height="1155" alt="image" src="https://github.com/user-attachments/assets/4b683313-b62a-41ad-8261-7f2d64b21c07" />
+
+By pressing the number next to "First Degree Group Membership", we can see that our account is a member of two groups.
+<img width="1559" height="724" alt="image" src="https://github.com/user-attachments/assets/92f3502e-a878-4ce1-b74d-e16cd41adc3c" />
+
+Now our Attack path is from current user to Tier1 Admin since it is part of Domain Admins group.
+
+We could do something like the following to exploit this path:
+
+- Use our AD credentials to RDP into THMJMP1.
+- Look for a privilege escalation vector on the host that would provide us with Administrative access.
+- Using Administrative access, we can use credential harvesting techniques and tools such as Mimikatz.
+- Since the T1 Admin has an active session on THMJMP1, our credential harvesting would provide us with the NTLM hash of the associated account.
+
+
