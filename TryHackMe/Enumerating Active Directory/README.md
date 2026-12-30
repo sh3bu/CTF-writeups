@@ -347,4 +347,10 @@ We could do something like the following to exploit this path:
 > 
 > <img width="2293" height="1137" alt="image" src="https://github.com/user-attachments/assets/da15840a-d0b1-4983-bbd2-7dd4ff42bbe3" />
 
+### Additional Enumeration Techniques -
 
+In this network, we covered several techniques that can be used to enumerate AD. This is by no means an exhaustive list. Here is a list of enumeration techniques that also deserve mention:
+
+- **LDAP enumeratio**n - Any valid AD credential pair should be able to bind to a Domain Controller's LDAP interface. This will allow you to write LDAP search queries to enumerate information regarding the AD objects in the domain.
+- **PowerView** - PowerView is a recon script part of the PowerSploit project. Although this project is no longer receiving support, scripts such as PowerView can be incredibly useful to perform semi-manual enumeration of AD objects in a pinch.
+- **Windows Management Instrumentation (WMI)** - WMI can be used to enumerate information from Windows hosts. It has a provider called "root\directory\ldap" that can be used to interact with AD. We can use this provider and WMI in PowerShell to perform AD enumeration.
