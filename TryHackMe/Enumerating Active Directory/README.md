@@ -136,3 +136,138 @@ Upon clicking on each user, we can see full details of that user as in what grou
 >
 > 5. What is the value of the flag stored in the description attribute of the t0_tinus.green account?
 > <img width="749" height="515" alt="image" src="https://github.com/user-attachments/assets/e28dfcd7-1140-4272-850e-a9b228f1f7fa" />
+
+
+## Enumeration thorough CMD
+
+### Users -
+- `net user /domain` - to list all users in AD
+  <img width="664" height="542" alt="image" src="https://github.com/user-attachments/assets/2adf6dda-88d4-4373-b4c8-3b05082e618e" />
+
+<img width="742" height="465" alt="image" src="https://github.com/user-attachments/assets/7bf8aee6-3908-4d25-9149-82132bac4104" />
+
+### Groups -
+- `net group /domain` - lists all groups in AD
+  <img width="665" height="483" alt="image" src="https://github.com/user-attachments/assets/cf30ddf6-ba01-4807-9468-fdf6d551cfe8" />
+  <img width="675" height="226" alt="image" src="https://github.com/user-attachments/assets/c8b77eb8-fc73-4b36-8554-c6b64f39d2a2" />
+
+### Password Policy -
+- `net accounts /domain` - to enumerate the password policy of the domain.
+  <img width="663" height="219" alt="image" src="https://github.com/user-attachments/assets/a5383762-a8aa-4ea9-9c66-be02062e4225" />
+
+> This information can benefit us if we want to stage additional password spraying attacks against the other user accounts that we have now enumerated.
+> It can help us better guess what single passwords we should use in the attack and how many attacks can we run before we risk locking accounts.
+
+> 1. Apart from the Domain Users group, what other group is the aaron.harris account a member of? - `Internet Access`
+> <img width="705" height="466" alt="image" src="https://github.com/user-attachments/assets/6f20d1c5-55cf-4388-b3a3-abd7f9096ad6" />
+>
+> 2. Is the Guest account active? (Yay,Nay) - `Nay`
+> <img width="743" height="463" alt="image" src="https://github.com/user-attachments/assets/67c301c3-274b-4222-9e6a-78d3f6c21268" />
+>
+> 3. How many accounts are a member of the Tier 1 Admins group? - `7`
+> <img width="664" height="226" alt="image" src="https://github.com/user-attachments/assets/62f1851b-7711-44c0-8696-4f57be6bc3d8" />
+>
+> 4. What is the account lockout duration of the current password policy in minutes? - `30`
+> <img width="683" height="224" alt="image" src="https://github.com/user-attachments/assets/d2ea887c-12fc-4ac1-823d-a4992aacb5ef" />
+
+## Enumeration through Powershell
+
+Complete list of cmdlets - [ActiveDirectory PowerShell Module](https://docs.microsoft.com/en-us/powershell/module/activedirectory/?view=windowsserver2022-ps)  
+
+ 
+
+### Users -
+
+- `Get-ADUsers` - to list & enumerate any AD user.
+<img width="869" height="1008" alt="image" src="https://github.com/user-attachments/assets/586aeefb-7a67-4390-8b4b-ebcc10fbc4e9" />
+
+> For most of these cmdlets, we can also use the `-Filter` parameter that allows more control over enumeration and use the `Format-Table` cmdlet to display the results such as the following neatly:
+
+<img width="929" height="205" alt="image" src="https://github.com/user-attachments/assets/32d501b2-1c3f-4e81-b49b-cc557ed3507c" />
+
+### Groups - 
+
+- `Get-ADGroup` - to enumerate AD groups
+
+<img width="639" height="170" alt="image" src="https://github.com/user-attachments/assets/550a2468-48ef-44fb-8178-a1f573391187" />
+
+- `Group-ADGroupMember` - to enumerate group memberships
+<img width="737" height="439" alt="image" src="https://github.com/user-attachments/assets/f101032a-c9b0-41fb-9752-701e85ae74a9" />
+
+### AD objects -
+
+- `Get-ADObject` - used to perform more generic search for any AD objects.
+
+| Part | Meaning |
+|---|---|
+| `$ChangeDate` | Variable that holds the value |
+| `=` | Assigns the value on the right to it |
+| `New-Object DateTime(...)` | Creates a date-time object |
+| `2022, 02, 28` | Year, month, day: 28 February 2022 |
+| `12, 00, 00` | Hour, minute, second: 12:00:00 noon |
+
+This command means: **"Show me every AD object changed after `$ChangeDate`, including deleted ones."**
+
+```powershell
+Get-ADObject -Filter 'whenChanged -gt $ChangeDate' -includeDeletedObjects -Server za.tryhackme.com
+```
+
+| Part | Meaning |
+|---|---|
+| `Get-ADObject` | Gets any AD object: user, group, computer, OU, etc. |
+| `-Filter '...'` | Returns only objects matching the condition |
+| `whenChanged` | Date the object was last modified |
+| `-gt` | Greater than, so **after** |
+| `$ChangeDate` | 28 February 2022, 12:00 noon |
+| `-includeDeletedObjects` | Also includes deleted objects |
+| `-Server za.tryhackme.com` | The domain to query |
+
+<img width="1003" height="814" alt="image" src="https://github.com/user-attachments/assets/50d71f34-a314-42fd-afaa-c0fc20e958d8" />
+
+If we wanted to, for example, perform a password spraying attack without locking out accounts, we can use this to enumerate accounts that have a badPwdCount that is greater than 0, to avoid these accounts in our attack:
+<img width="1009" height="317" alt="image" src="https://github.com/user-attachments/assets/176b1377-e98a-4b1f-aaf1-46ade8fb43c1" />
+
+### Domains -
+
+- `Get-ADDomian` - to retreive additional info about a specific domain
+
+<img width="1219" height="483" alt="image" src="https://github.com/user-attachments/assets/0ed2ff4e-ded7-4eb3-8f28-dae15cee0234" />
+
+### Altering AD objects -
+
+- `Set-ADAccountPassword` - helps us to chagne the password of AD user.
+
+```powershell
+PS C:\> Set-ADAccountPassword -Identity gordon.stevens -Server za.tryhackme.com -OldPassword (ConvertTo-SecureString -AsPlaintext "old" -force) -NewPassword (ConvertTo-SecureString -AsPlainText "new" -Force)
+```
+
+### Why use `ConvertTo-SecureString`?
+
+`-OldPassword` and `-NewPassword` only accept a **SecureString**, not normal text. A SecureString keeps the password protected in memory instead of as readable text.
+
+| Part | Meaning |
+|---|---|
+| `ConvertTo-SecureString` | Turns text into a SecureString |
+| `-AsPlainText` | Says the input is ordinary readable text |
+| `-Force` | Confirms you accept that risk (Windows PowerShell requires it) |
+| `( ... )` | Runs this first, then passes the result to the parameter |
+
+<img width="1737" height="29" alt="image" src="https://github.com/user-attachments/assets/6c957600-a145-4ae1-a12c-af51f613241a" />
+
+In below command we can see that we have just chaned the password of user `tony.holland`.
+<img width="753" height="100" alt="image" src="https://github.com/user-attachments/assets/c8ce9e13-2835-4ec0-855b-1d78f2725e70" />
+
+> 1. What is the value of the Title attribute of Beth Nolan (beth.nolan)? - `Senior`
+<img width="902" height="84" alt="image" src="https://github.com/user-attachments/assets/c2add259-4083-4f67-aa03-efc7fb9f9bc1" />
+>
+> 2. What is the value of the DistinguishedName attribute of Annette Manning (annette.manning)? - `CN=annette.manning,OU=Marketing,OU=People,DC=za,DC=tryhackme,DC=com`
+<img width="960" height="96" alt="image" src="https://github.com/user-attachments/assets/3a1bded8-5c6a-4312-b62e-5a57e29db260" />
+>
+> 3. When was the Tier 2 Admins group created? - `2/24/2022 10:04:41 PM`
+<img width="594" height="68" alt="image" src="https://github.com/user-attachments/assets/845e4643-c8b7-48dd-81a4-a48b398b49e3" />
+>
+> 4. What is the value of the SID attribute of the Enterprise Admins group? - `S-1-5-21-3330634377-1326264276-632209373-519`
+<img width="732" height="92" alt="image" src="https://github.com/user-attachments/assets/5c01e7e4-347f-44f5-9849-cd62474d59c8" />
+>
+> 5. Which container is used to store deleted AD objects? - `CN=Deleted Objects,DC=za,DC=tryhackme,DC=com`
+<img width="1212" height="479" alt="image" src="https://github.com/user-attachments/assets/7f45c3c6-e882-458a-a618-48a7575d923f" />
